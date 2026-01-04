@@ -7,6 +7,7 @@ import {
   Text,
   View,
   TouchableOpacity,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { getUserSession, clearUserSession } from "../services/apiService";
@@ -15,6 +16,9 @@ const img =
   "https://maxzen.tech/static/media/hero.f3235c41eadad8b0b6b5.gif";
 
 export default function ProfilePage({ navigation, onLogout }) {
+  const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
+  const isLargePhone = width >= 380;
   const [username, setUsername] = useState("User");
 
   useEffect(() => {
@@ -51,7 +55,7 @@ export default function ProfilePage({ navigation, onLogout }) {
         contentContainerStyle={styles.scroll}
       >
         {/* HEADER */}
-        <View style={styles.header}>
+        <View style={[styles.header, (isTablet || isLargePhone) && { paddingTop: 44 }]}>
           <View style={styles.avatarWrapper}>
             <Image source={{ uri: img }} style={styles.avatar} />
           </View>
@@ -85,7 +89,7 @@ export default function ProfilePage({ navigation, onLogout }) {
 
         {/* GREETING */}
         <View style={styles.profileRow}>
-          <Text style={styles.helloText}>Hello, {username}!</Text>
+          <Text style={[styles.helloText, (isTablet || isLargePhone) && { fontSize: 34 }]}>Hello, {username}!</Text>
         </View>
 
         {/* ANNOUNCEMENT */}
@@ -109,7 +113,7 @@ export default function ProfilePage({ navigation, onLogout }) {
         </ScrollView> */}
 
         {/* MY ORDERS */}
-        <Text style={styles.sectionTitle}>My Orders</Text>
+        <Text style={[styles.sectionTitle, (isTablet || isLargePhone) && { fontSize: 22 }]}>My Orders</Text>
 
         <View style={styles.orderTabs}>
           <Text style={styles.tabActive}>To Pay</Text>
@@ -133,7 +137,7 @@ export default function ProfilePage({ navigation, onLogout }) {
 
         {/* MOST POPULAR */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Most Popular</Text>
+          <Text style={[styles.sectionTitle, (isTablet || isLargePhone) && { fontSize: 22 }]}>Most Popular</Text>
           <View style={styles.seeAllRow}>
             <Text style={styles.seeAllText}>See All</Text>
             <Ionicons
@@ -168,7 +172,7 @@ export default function ProfilePage({ navigation, onLogout }) {
 
         {/* CATEGORIES */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Categories</Text>
+          <Text style={[styles.sectionTitle, (isTablet || isLargePhone) && { fontSize: 22 }]}>Categories</Text>
         </View>
 
         <View style={styles.categoryGrid}>

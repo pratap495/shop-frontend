@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 
 // TODO: Replace '192.168.x.x' with your actual PC IP address (run 'ipconfig' to find it)
-const SERVER_IP = "192.168.0.105";
+const SERVER_IP = "44.214.139.171";
 export const BASE_URL = `http://${SERVER_IP}:8000`;
 
 export const registerUser = async (userData) => {

@@ -1,9 +1,0 @@
-pymysql
-bcrypt
-fastapi
-uvicorn
-pydantic
-pika
-requests
-PyJWT
-google-search-results

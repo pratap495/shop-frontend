@@ -25,6 +25,8 @@ const PRODUCTS = [
   { id: "2", name: "Apple iPhone 16 Pro", price: "₹1,19,999", image: require("../assets/iphone3.jpeg") },
   { id: "3", name: "Apple iPhone 15", price: "₹69,999", image: require("../assets/iphone4.jpeg") },
   { id: "4", name: "Apple iPhone 14", price: "₹59,999", image: require("../assets/iphone5.jpeg") },
+  { id: "5", name: "Apple iPhone 15", price: "₹69,999", image: require("../assets/iphone4.jpeg") },
+  { id: "6", name: "Apple iPhone 14", price: "₹59,999", image: require("../assets/iphone5.jpeg") },
 ];
 
 // const TOP_SEARCH = [
@@ -46,6 +48,7 @@ const BANNERS = [
 export default function HomePage() {
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
+  const isLargePhone = width >= 380;
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState(PRODUCTS);
@@ -208,7 +211,9 @@ export default function HomePage() {
   }, [bannerIndex]);
 
   const bannerWidth = width - (isTablet ? 80 : 40);
-  const bannerHeight = isTablet ? 220 : 120;
+  // const bannerHeight = isTablet ? 220 : 120;
+  const bannerHeight = isTablet ? 220 : isLargePhone ? 150 : 120;
+
 
   const spin = rotateAnim.interpolate({
     inputRange: [0, 1],
@@ -225,8 +230,8 @@ export default function HomePage() {
       <ScrollView showsVerticalScrollIndicator={false}>
 
         {/* ================= HEADER ================= */}
-        <View style={styles.header}>
-          <Text style={[styles.shopText, { fontSize: isTablet ? 28 : 24 }]}>
+        <View style={[styles.header, (isTablet || isLargePhone) && { paddingTop: isTablet ? 60 : 44 }]}>
+          <Text style={[styles.shopText,  { fontSize: isTablet ? 32 : (isLargePhone ? 30 : 24) }]}>
             Shop
           </Text>
         </View>
@@ -325,7 +330,7 @@ export default function HomePage() {
           onPress={handleBestDeals}
           disabled={loading}
         >
-          <Text style={styles.bestDealText}>🔥 Get Best 5 Deals</Text>
+          <Text style={styles.bestDealText}>Get Best 5 Deals</Text>
         </TouchableOpacity>
 
         {/* ================= PRODUCTS ================= */}
@@ -361,10 +366,10 @@ export default function HomePage() {
                   ]}
                   resizeMode="contain"
                 />
-                <Text style={styles.productName} numberOfLines={2}>
+                <Text style={[styles.productName, (isTablet || isLargePhone) && { fontSize: isTablet ? 18 : 16 }]} numberOfLines={2}>
                   {item.name}
                 </Text>
-                <Text style={styles.productPrice}>{item.price}</Text>
+                <Text style={[styles.productPrice, (isTablet || isLargePhone) && { fontSize: isTablet ? 16 : 15 }]}>{item.price}</Text>
                 {item.source && (
                   <Text style={[styles.productSource, { color: item.source === 'Amazon' ? '#FF9900' : '#2874F0' }]}>
                     {item.source}
@@ -424,7 +429,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 26,
     gap: 12,
   },
 
@@ -512,7 +517,7 @@ const styles = StyleSheet.create({
   bestDealButton: {
     marginHorizontal: 20,
     marginBottom: 16,
-    backgroundColor: "#FF5722", // Orange/Red for hot deals
+    backgroundColor: "#2545d0ff", // Orange/Red for hot deals
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",

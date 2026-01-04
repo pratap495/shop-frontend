@@ -15,6 +15,8 @@ import { Ionicons } from "@expo/vector-icons";
 
 export default function CartScreen() {
   const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
+  const isLargePhone = width >= 380;
   // const [fontsLoaded] = useFonts({
   // "Raleway-Regular": require("../assets/fonts/Raleway-Regular.ttf"),
   // "Raleway-Medium": require("../assets/fonts/Raleway-Medium.ttf"),
@@ -101,10 +103,10 @@ export default function CartScreen() {
 
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, (isTablet || isLargePhone) && { paddingTop: 44 }]}>
       {/* HEADER */}
       <View style={styles.headerRow}>
-        <Text style={styles.header}>Cart</Text>
+        <Text style={[styles.header, (isTablet || isLargePhone) && { fontSize: 30 }]}>Cart</Text>
         <View style={styles.countBadge}>
           <Text style={styles.countText}>{totalQty}</Text>
         </View>
@@ -273,7 +275,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F9FAFB",
-    padding: 16,
+    padding: 28,
     paddingBottom: 170, // ✔ footer + bottom bar safe
   },
   headerRow: {

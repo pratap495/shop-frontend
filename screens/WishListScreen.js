@@ -4,18 +4,22 @@ import {
   Text,
   StyleSheet,
   SafeAreaView,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import BottomTab from "./BottomTab";
 
 export default function WishlistScreen() {
+  const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
+  const isLargePhone = width >= 380;
   const wishlistCount = 0; // change later dynamically
 
   return (
     <SafeAreaView style={styles.safe}>
       {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>
+      <View style={[styles.header, (isTablet || isLargePhone) && { paddingTop: 44 }]}>
+        <Text style={[styles.headerTitle, (isTablet || isLargePhone) && { fontSize: 30 }]}>
           WishList <Text style={styles.count}>{wishlistCount}</Text>
         </Text>
       </View>
@@ -40,7 +44,7 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    marginTop: 26,
+    paddingTop: 20,
     marginLeft: 20,
   },
 
