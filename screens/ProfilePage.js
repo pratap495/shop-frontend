@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   Image,
   SafeAreaView,
@@ -6,13 +6,44 @@ import {
   StyleSheet,
   Text,
   View,
+  TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { getUserSession, clearUserSession } from "../services/apiService";
 
 const img =
   "https://maxzen.tech/static/media/hero.f3235c41eadad8b0b6b5.gif";
 
-export default function ProfilePage() {
+export default function ProfilePage({ navigation, onLogout }) {
+  const [username, setUsername] = useState("User");
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const session = await getUserSession();
+      if (session) {
+        let name = session.username;
+
+        // Fallback to email if username is missing
+        if (!name && session.email) {
+          name = session.email.split('@')[0];
+        }
+
+        if (name) {
+          setUsername(name.charAt(0).toUpperCase() + name.slice(1));
+        }
+      }
+    };
+
+    loadUser();
+    const unsubscribe = navigation?.addListener('focus', loadUser);
+    return unsubscribe;
+  }, [navigation]);
+
+  const handleLogout = async () => {
+    await clearUserSession();
+    onLogout && onLogout();
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView
@@ -42,19 +73,19 @@ export default function ProfilePage() {
               />
             </View>
 
-            <View style={[styles.iconButton, styles.iconSpacing]}>
+          <TouchableOpacity style={[styles.iconButton, styles.iconSpacing]} onPress={handleLogout}>
               <Ionicons
-                name="settings-outline"
+              name="log-out-outline"
                 size={18}
                 color="#0A5BFF"
               />
-            </View>
+          </TouchableOpacity>
           </View>
         </View>
 
         {/* GREETING */}
         <View style={styles.profileRow}>
-          <Text style={styles.helloText}>Hello, Romina!</Text>
+          <Text style={styles.helloText}>Hello, {username}!</Text>
         </View>
 
         {/* ANNOUNCEMENT */}
@@ -66,7 +97,7 @@ export default function ProfilePage() {
         </View>
 
         {/* RECENTLY VIEWED */}
-        <Text style={styles.sectionTitle}>Recently viewed</Text>
+        {/* <Text style={styles.sectionTitle}>Recently viewed</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {[1, 2, 3, 4, 5].map((item) => (
             <Image
@@ -75,7 +106,7 @@ export default function ProfilePage() {
               style={styles.recentImage}
             />
           ))}
-        </ScrollView>
+        </ScrollView> */}
 
         {/* MY ORDERS */}
         <Text style={styles.sectionTitle}>My Orders</Text>
@@ -89,7 +120,7 @@ export default function ProfilePage() {
         {/* ORDER CARD */}
         <View style={styles.orderCard}>
           <Image
-            source={{ uri: "https://picsum.photos/200" }}
+            source={{ uri: "https://picsum.photos/100" }}
             style={styles.orderImage}
           />
           <View>
@@ -141,19 +172,20 @@ export default function ProfilePage() {
         </View>
 
         <View style={styles.categoryGrid}>
-          {["Clothing", "Shoes", "Bags", "Accessories"].map(
-            (cat, index) => (
+          {[
+            { name: "Clothing", image: { uri: "https://picsum.photos/300/300?cat=clothing" } },
+            { name: "Shoes", image: require("../assets/shoe.jpeg") },
+            { name: "Bags", image: require("../assets/bags.jpeg") },
+            { name: "Accessories", image: { uri: "https://picsum.photos/300/300?cat=3" } },
+          ].map(
+            (item, index) => (
               <View key={index} style={styles.categoryCard}>
                 <Image
-                  source={{
-                    uri:
-                      "https://picsum.photos/300/300?cat=" +
-                      index,
-                  }}
+                  source={item.image}
                   style={styles.categoryImage}
                 />
                 <View style={styles.categoryOverlay}>
-                  <Text style={styles.categoryTitle}>{cat}</Text>
+                  <Text style={styles.categoryTitle}>{item.name}</Text>
                   <Text style={styles.categoryCount}>240 items</Text>
                 </View>
               </View>

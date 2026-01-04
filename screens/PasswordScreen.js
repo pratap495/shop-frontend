@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -9,17 +9,23 @@ import {
   useWindowDimensions,
   TextInput,
   Platform,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  ScrollView,
 } from "react-native";
 import { useFonts } from "expo-font";
 import { Ionicons } from "@expo/vector-icons";
+import { loginUser, saveUserSession } from "../services/apiService";
 
 const bubble01 = require("../assets/bubble 01.png");
 const bubble02 = require("../assets/bubble 02.png");
 const avatar = require("../assets/artist-2.png");
 
-export default function PasswordScreen({ onNext }) {   // ✅ FIX 1
-  const [pin, setPin] = useState("");
-  const inputRef = useRef(null);
+export default function PasswordScreen({ onNext, email, onForgotPassword }) {   // ✅ FIX 1
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState({ message: "", type: "" });
 
   const { width, height } = useWindowDimensions();
 
@@ -32,12 +38,37 @@ export default function PasswordScreen({ onNext }) {   // ✅ FIX 1
     "Nunito-Regular": require("../assets/fonts/NunitoSans-Regular.ttf"),
   });
 
-  // ✅ FIX 2: Auto-redirect when PIN complete
-  useEffect(() => {
-    if (pin.length === 4) {
-      onNext && onNext();
+  const handleLogin = async () => {
+    setStatus({ message: "", type: "" });
+
+    if (!email) {
+      Alert.alert("Error", "Email is missing. Please go back and enter your email again.");
+      return;
     }
-  }, [pin]);
+
+    if (!password) {
+      setStatus({ message: "Please enter your password.", type: "error" });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const data = await loginUser(email, password);
+      await saveUserSession({
+        token: data.token,
+        email: email,
+        username: data.username
+      });
+      setStatus({ message: "Login successful!", type: "success" });
+      setTimeout(() => {
+        onNext && onNext();
+      }, 1000);
+    } catch (error) {
+      setStatus({ message: error.message || "Login failed", type: "error" });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!fontsLoaded) return null;
 
@@ -45,7 +76,18 @@ export default function PasswordScreen({ onNext }) {   // ✅ FIX 1
     <>
       <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
 
-      <View style={[styles.screen, { width, height }]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+          contentContainerStyle={{ minHeight: height }}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={[styles.screen, { width, height }]}>
         {/* 🔵 Bubble 02 */}
         <Image
           source={bubble02}
@@ -87,6 +129,19 @@ export default function PasswordScreen({ onNext }) {   // ✅ FIX 1
           ]}
         />
 
+        {/* Status Message */}
+        {status.message ? (
+          <Text
+            style={[
+              styles.statusMsg,
+              { top: 590 * scale },
+              status.type === "error" ? styles.errorMsg : styles.successMsg,
+            ]}
+          >
+            {status.message}
+          </Text>
+        ) : null}
+
         {/* 👋 Greeting */}
         <Text
           style={[
@@ -112,46 +167,45 @@ export default function PasswordScreen({ onNext }) {   // ✅ FIX 1
           Type your password
         </Text>
 
-        {/* 🔐 Password Input */}
-        <TouchableOpacity
-          activeOpacity={1}
-          onPressIn={() => inputRef.current?.focus()}
+        {/* 🔐 Password Input (Single Box) */}
+        <TextInput
+          placeholder="Password"
+          placeholderTextColor="#B0B0B0"
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
           style={[
-            styles.passwordRow,
+            styles.input,
             {
               top: 406 * scale,
-              gap: 6 * scale,
+              height: 52 * scale,
+              borderRadius: 59 * scale,
+              paddingHorizontal: 20 * scale,
+              fontSize: 16 * scale,
+              width: width * 0.85,
             },
           ]}
-        >
-          {[0, 1, 2, 3].map((i) => (
-            <View
-              key={i}
-              style={[
-                styles.passwordBox,
-                {
-                  width: 49 * scale,
-                  height: 50 * scale,
-                  borderRadius: 10 * scale,
-                },
-              ]}
-            >
-              {pin.length > i && <View style={styles.dot} />}
-            </View>
-          ))}
+        />
 
-          <TextInput
-            ref={inputRef}
-            value={pin}
-            onChangeText={(text) => {
-              if (/^\d*$/.test(text) && text.length <= 4) {
-                setPin(text);
-              }
-            }}
-            keyboardType={Platform.OS === "web" ? "numeric" : "number-pad"}
-            maxLength={4}
-            style={styles.hiddenInput}
-          />
+        {/* Forgot Password */}
+        <TouchableOpacity
+          style={[styles.forgotPassBtn, { top: 468 * scale, width: width * 0.85 }]}
+          onPress={onForgotPassword}
+        >
+          <Text style={styles.forgotPassText}>Forgot Password?</Text>
+        </TouchableOpacity>
+
+        {/* Login Button */}
+        <TouchableOpacity
+          style={[styles.button, { top: 510 * scale, width: width * 0.85, height: 61 * scale, borderRadius: 31 * scale }]}
+          onPress={handleLogin}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#FFF" />
+          ) : (
+            <Text style={[styles.buttonText, { fontSize: 18 * scale }]}>Login</Text>
+          )}
         </TouchableOpacity>
 
         {/* 🔁 Not You */}
@@ -163,15 +217,17 @@ export default function PasswordScreen({ onNext }) {   // ✅ FIX 1
             },
           ]}
         >
-          <Text style={[styles.notYouText, { fontSize: 15 * scale }]}>
+          {/* <Text style={[styles.notYouText, { fontSize: 15 * scale }]}>
             Not you?
-          </Text>
+          </Text> */}
 
-          <TouchableOpacity style={styles.arrowBtn}>
+          {/* <TouchableOpacity style={styles.arrowBtn}>
             <Ionicons name="arrow-forward" size={18 * scale} color="#fff" />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
-      </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </>
   );
 }
@@ -207,29 +263,26 @@ const styles = StyleSheet.create({
     color: "#000000",
   },
 
-  passwordRow: {
+  input: {
     position: "absolute",
-    flexDirection: "row",
     alignSelf: "center",
-  },
-
-  passwordBox: {
     backgroundColor: "#F8F8F8",
-    justifyContent: 'center',
-    alignItems: 'center',
+    fontFamily: "Nunito-Regular",
+    color: "#202020",
   },
-  dot: {
-  width: 10,
-  height: 10,
-  borderRadius: 5,
-  backgroundColor: "#202020",
-},
 
-hiddenInput: {
-  position: "absolute",
-  opacity: 0,
-},
+  button: {
+    position: "absolute",
+    alignSelf: "center",
+    backgroundColor: "#004BFE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
+  buttonText: {
+    fontFamily: "Raleway-Bold",
+    color: "#FFFFFF",
+  },
 
   notYouRow: {
     position: "absolute",
@@ -252,5 +305,29 @@ hiddenInput: {
     backgroundColor: "#004BFE",
     alignItems: "center",
     justifyContent: "center",
+  },
+
+  statusMsg: {
+    position: "absolute",
+    alignSelf: "center",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  errorMsg: {
+    color: "red",
+  },
+  successMsg: {
+    color: "green",
+  },
+  forgotPassBtn: {
+    position: "absolute",
+    alignSelf: "center",
+    alignItems: "flex-end",
+  },
+  forgotPassText: {
+    fontFamily: "Nunito-Regular",
+    color: "#004BFE",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

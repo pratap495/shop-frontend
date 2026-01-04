@@ -9,16 +9,25 @@ import PasswordScreen from "./screens/PasswordScreen";
 import HomeScreen from "./screens/HomeScreen";
 import ProfilePage from "./screens/ProfilePage";
 
+import CartScreen from "./screens/CartScreen";
+import WishListScreen from "./screens/WishListScreen";
+import SetupNewPassword from "./screens/SetupNewPassword";
+import OtpVerification from "./screens/OtpVerification";
+import PasswordRecovery from "./screens/PasswordRecovery";
+
 // 👉 IMPORT BOTTOM TAB
 import BottomTab from "./screens/BottomTab";
 
 export default function App() {
   const [route, setRoute] = useState("welcome");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [recoveryOtp, setRecoveryOtp] = useState("");
 
   const renderScreen = () => {
     switch (route) {
       case "welcome":
-        return <Welcome onGetStarted={() => setRoute("auth")} />;
+        return <Welcome onGetStarted={() => setRoute("auth")} onLogin={() => setRoute("login")} />;
 
       case "auth":
         return (
@@ -29,16 +38,39 @@ export default function App() {
         );
 
       case "login":
-        return <LoginScreen onNext={() => setRoute("password")} />;
+        return (
+          <LoginScreen
+            onNext={(email) => {
+              setLoginEmail(email);
+              setRoute("password");
+            }}
+            onCancel={() => setRoute("welcome")}
+          />
+        );
 
       case "password":
-        return <PasswordScreen onNext={() => setRoute("home")} />;
+        return (
+          <PasswordScreen 
+            email={loginEmail} 
+            onNext={() => setRoute("home")} 
+            onForgotPassword={() => setRoute("forgot_password")}
+          />
+        );
 
       case "home":
         return <HomeScreen />;
 
       case "profile":
-        return <ProfilePage />;
+        return <ProfilePage onLogout={() => setRoute("login")} />;
+
+      case "cart":
+        return <CartScreen />;
+
+      case "wishlist":
+        return <WishListScreen />;
+
+      case "forgot_password":
+        return <PasswordRecovery onNext={() => setRoute("login")} onBack={() => setRoute("login")} />;
 
       default:
         return <Welcome onGetStarted={() => setRoute("auth")} />;
@@ -52,7 +84,7 @@ export default function App() {
       </View>
 
       {/* ✅ BottomTab only for main screens */}
-      {(route === "home" || route === "profile") && (
+      {["home", "profile", "cart", "wishlist"].includes(route) && (
         <BottomTab
           activeRoute={route}   // 🔥 THIS IS IMPORTANT
           onChange={setRoute}

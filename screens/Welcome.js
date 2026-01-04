@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, Pressable, Image } from "react-native";
 
-export default function WelcomeScreen({ onGetStarted }) {
+export default function WelcomeScreen({ onGetStarted, onLogin }) {
   return (
     <View style={styles.container}>
       {/* Logo */}
@@ -39,7 +39,7 @@ export default function WelcomeScreen({ onGetStarted }) {
       {/* Secondary Action */}
       <Pressable
         style={styles.secondaryAction}
-        onPress={onGetStarted}
+        onPress={onLogin}
       >
         <Text style={styles.secondaryText}>
           I already have an account

@@ -26,7 +26,7 @@ export default function BottomTab({ activeRoute, onChange }) {
     <View style={styles.bottomTab}>
       {renderTab("home", "home-outline")}
       {renderTab("wishlist", "heart-outline")}
-      {renderTab("orders", "document-text-outline")}
+      {/* {renderTab("orders", "document-text-outline")} */}
       {renderTab("cart", "bag-outline")}
       {renderTab("profile", "person-outline")}
     </View>

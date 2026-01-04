@@ -1,13 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Image,
   Pressable,
+  Alert,
   StyleSheet,
   Text,
   TextInput,
   View,
   useWindowDimensions,
+  Platform,
+  KeyboardAvoidingView,
+  ScrollView,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { registerUser } from "../services/apiService";
 
 /* ---------- ASSETS ---------- */
 const img = require("../assets/Upload Photo.png");
@@ -17,11 +23,74 @@ const bubble2 = require("../assets/bubble 022.png");
 export default function AuthScreen({ onDone, onCancel }) {
   const { width } = useWindowDimensions();
 
+  // State for input fields and password visibility
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [status, setStatus] = useState({ message: "", type: "" });
+  const [focusedInput, setFocusedInput] = useState(null);
+
+
+  const handleRegister = async () => {
+    setStatus({ message: "", type: "" });
+
+    // --- Client-side validation ---
+    if (!email || !password || !confirmPassword) {
+      setStatus({ message: "Please fill in all fields.", type: "error" });
+      return;
+    }
+    if (password !== confirmPassword) {
+      setStatus({ message: "The passwords do not match.", type: "error" });
+      return;
+    }
+
+    try {
+      // Sending email as username to satisfy potential backend requirements
+      await registerUser({ email, password, username: email });
+
+      // Clear input fields
+      setEmail("");
+      setPassword("");
+      setConfirmPassword("");
+
+      setStatus({ message: "Account created successfully! Redirecting...", type: "success" });
+
+      setTimeout(() => {
+        onDone();
+      }, 2000);
+    } catch (error) {
+      setStatus({ message: error.message || "Registration failed", type: "error" });
+    }
+  };
+
   return (
-    <View style={styles.loginContainer}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <ScrollView
+        style={styles.loginContainer}
+        contentContainerStyle={{ paddingBottom: 50 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
       {/* Background bubbles */}
       <Image source={bubble2} style={styles.bubbleTop} resizeMode="contain" />
       <Image source={bubble} style={styles.bubbleRight} resizeMode="contain" />
+
+      {/* Status Message */}
+      {status.message ? (
+        <Text
+          style={[
+            styles.statusMsg,
+            status.type === "error" ? styles.errorMsg : styles.successMsg,
+          ]}
+        >
+          {status.message}
+        </Text>
+      ) : null}
 
       {/* Title */}
       <Text style={styles.title}>
@@ -34,38 +103,87 @@ export default function AuthScreen({ onDone, onCancel }) {
       </View>
 
       {/* Email */}
-      <TextInput
-        placeholder="Email"
-        placeholderTextColor="#B0B0B0"
-        style={styles.input}
-      />
+      <View
+        style={[
+          styles.passwordWrapper,
+          focusedInput === "email" && styles.focusedWrapper,
+        ]}
+      >
+        <TextInput
+          placeholder="Email"
+          placeholderTextColor="#B0B0B0"
+          underlineColorAndroid="transparent"
+          style={styles.passwordInput}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          onFocus={() => setFocusedInput("email")}
+          onBlur={() => setFocusedInput(null)}
+        />
+      </View>
+
 
       {/* Password */}
-      <View style={styles.passwordWrapper}>
+      <View
+        style={[
+          styles.passwordWrapper,
+          focusedInput === "password" && styles.focusedWrapper,
+        ]}
+      >
         <TextInput
           placeholder="Password"
-          secureTextEntry
+          secureTextEntry={!showPassword}
           placeholderTextColor="#B0B0B0"
+          underlineColorAndroid="transparent"
           style={styles.passwordInput}
+          value={password}
+          onChangeText={setPassword}
+          onFocus={() => setFocusedInput("password")}
+          onBlur={() => setFocusedInput(null)}
         />
-        <Text style={styles.eyeIcon}>👁</Text>
+        <Pressable onPress={() => setShowPassword(!showPassword)}>
+          <Ionicons
+            name={showPassword ? "eye-off-outline" : "eye-outline"}
+            size={22}
+            color="#8e8e8e"
+          />
+        </Pressable>
       </View>
 
-      {/* Phone */}
-      <View style={styles.phoneWrapper}>
-        <Text style={styles.countryIcon}>⌄</Text>
+
+      {/* Confirm Password */}
+      <View
+        style={[
+          styles.passwordWrapper,
+          focusedInput === "confirmPassword" && styles.focusedWrapper,
+        ]}
+      >
         <TextInput
-          placeholder="Your number"
+          placeholder="Confirm Password"
+          secureTextEntry={!showConfirmPassword}
           placeholderTextColor="#B0B0B0"
-          style={styles.phoneInput}
-          keyboardType="phone-pad"
+          underlineColorAndroid="transparent"
+          style={styles.passwordInput}
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          onFocus={() => setFocusedInput("confirmPassword")}
+          onBlur={() => setFocusedInput(null)}
         />
+        <Pressable onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+          <Ionicons
+            name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+            size={22}
+            color="#8e8e8e"
+          />
+        </Pressable>
       </View>
+
 
       {/* Done Button */}
       <Pressable
         style={[styles.primaryButton, { width: width * 0.9 }]}
-        onPress={onDone}   // ✅ go to Home
+        onPress={handleRegister}
       >
         <Text style={styles.primaryButtonText}>Done</Text>
       </Pressable>
@@ -74,7 +192,8 @@ export default function AuthScreen({ onDone, onCancel }) {
       <Pressable onPress={onCancel}>
         <Text style={styles.cancelText}>Cancel</Text>
       </Pressable>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 const styles = StyleSheet.create({
@@ -127,57 +246,38 @@ const styles = StyleSheet.create({
     zIndex: -1,
   },
 
-  input: {
-    width: "90%",
-    height: 52,
-    borderRadius: 32,
-    backgroundColor: "#F5F5F5",
-    paddingHorizontal: 16,
-    marginTop: 32,
-    alignSelf: "center",
-  },
+  focusedWrapper: {
+  borderWidth: 2,
+  borderColor: "#0A5BFF",
+},
 
   passwordWrapper: {
     width: "90%",
     height: 52,
     borderRadius: 32,
     backgroundColor: "#F5F5F5",
-    marginTop: 8,
+    marginTop: 32,
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
+    overflow: "hidden",
   },
 
   passwordInput: {
-    flex: 1,
-  },
-
-  eyeIcon: {
-    fontSize: 20,
-    opacity: 0.6,
-  },
-
-  phoneWrapper: {
-    width: "90%",
-    height: 52,
-    borderRadius: 32,
-    backgroundColor: "#F5F5F5",
-    marginTop: 8,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-  },
-
-  countryIcon: {
-    marginRight: 8,
-    opacity: 0.6,
-  },
-
-  phoneInput: {
-    flex: 1,
-  },
+  flex: 1,
+  fontSize: 18,
+  color: "#000",
+  borderWidth: 0,
+  backgroundColor: "transparent",
+  paddingVertical: 0,
+  paddingHorizontal: 0,
+  ...Platform.select({
+    web: {
+      outlineStyle: "none",
+    },
+  }),
+},
 
   primaryButton: {
     height: 61,
@@ -200,5 +300,19 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     fontSize: 14,
     opacity: 0.9,
+  },
+
+  statusMsg: {
+    position: "absolute",
+    top: 80,
+    left: 30,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  errorMsg: {
+    color: "red",
+  },
+  successMsg: {
+    color: "green",
   },
 });

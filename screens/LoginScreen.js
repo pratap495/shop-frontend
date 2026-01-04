@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -9,25 +9,64 @@ import {
   StatusBar,
   useWindowDimensions,
   ScrollView,
+  Alert,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useFonts } from "expo-font";
+import { checkEmailExists } from "../services/apiService";
 
 const bubble01 = require("../assets/bubble 01.png");
 const bubble02 = require("../assets/bubble 02.png");
 const bubble03 = require("../assets/bubble 03.png");
 const bubble04 = require("../assets/bubble 04.png");
 
-export default function LoginScreen({ onNext }) {   // ✅ FIX 1
+export default function LoginScreen({ onNext, onCancel }) {   // ✅ FIX 1
   const { width, height } = useWindowDimensions();
 
   const baseWidth = 390;
   const baseHeight = 844;
   const scale = Math.min(width / baseWidth, height / baseHeight);
 
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+
   const [fontsLoaded] = useFonts({
     "Raleway-Bold": require("../assets/fonts/Raleway-Bold.ttf"),
     "Nunito-Regular": require("../assets/fonts/NunitoSans-Regular.ttf"),
   });
+
+  const handleNext = async () => {
+    if (!email) {
+      Alert.alert("Validation Error", "Please enter your email address.");
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert("Validation Error", "Please enter a valid email address.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      console.log("Checking email:", email);
+      const data = await checkEmailExists(email);
+      console.log("Check email response:", data);
+
+      if (data.exists) {
+        onNext(email);
+      } else {
+        Alert.alert("Error", "Email not found. Please register first.");
+      }
+    } catch (error) {
+      console.error("Check email error:", error);
+      Alert.alert("Error", "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!fontsLoaded) return null;
 
@@ -35,11 +74,16 @@ export default function LoginScreen({ onNext }) {   // ✅ FIX 1
     <>
       <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
 
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+      >
       <ScrollView
         style={{ flex: 1, backgroundColor: "#FFFFFF" }}
         contentContainerStyle={{ minHeight: height }}
         showsVerticalScrollIndicator={false}
         bounces={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View
           style={[
@@ -111,7 +155,7 @@ export default function LoginScreen({ onNext }) {   // ✅ FIX 1
               {
                 left: 20 * scale,
                 right: 20 * scale,
-                top: 455 * scale,
+                top: 380 * scale,
               },
             ]}
           >
@@ -134,6 +178,12 @@ export default function LoginScreen({ onNext }) {   // ✅ FIX 1
             <TextInput
               placeholder="Email"
               placeholderTextColor="#E0E0E0"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
               style={[
                 styles.input,
                 {
@@ -142,6 +192,8 @@ export default function LoginScreen({ onNext }) {   // ✅ FIX 1
                   borderRadius: 59 * scale,
                   paddingHorizontal: 20 * scale,
                   fontSize: 16 * scale,
+                  borderWidth: 1,
+                  borderColor: isFocused ? "#0A5BFF" : "transparent",
                 },
               ]}
             />
@@ -157,11 +209,16 @@ export default function LoginScreen({ onNext }) {   // ✅ FIX 1
                 },
               ]}
               activeOpacity={0.85}
-              onPress={onNext}
+              onPress={handleNext}
+              disabled={loading}
             >
-              <Text style={[styles.buttonText, { fontSize: 18 * scale }]}>
-                Next
-              </Text>
+              {loading ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
+                <Text style={[styles.buttonText, { fontSize: 18 * scale }]}>
+                  Next
+                </Text>
+              )}
             </TouchableOpacity>
 
             <Text
@@ -169,12 +226,14 @@ export default function LoginScreen({ onNext }) {   // ✅ FIX 1
                 styles.cancel,
                 { marginTop: 20 * scale, fontSize: 15 * scale },
               ]}
+              onPress={onCancel}
             >
               Cancel
             </Text>
           </View>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </>
   );
 }
